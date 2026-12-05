@@ -1,0 +1,21 @@
+pattern	category	preview_matched	jasonwalk_engine	note
+OKINUS	Credit Card Payments	1	model	
+PHILO	Entertainment	1	rule	
+ATT*BILL	Business Utilities	1	rule	existing 'AT&T' rule misses ATT*BILL PAYMENT
+SAL ARMATO	Groceries & Dining	1	model	
+CUTE LEMONS	Groceries & Dining	1	model	
+AUSTIN POWWOW	Entertainment	1	model	
+CLICKNSHIP	Supplies	1	model	existing 'USPS PO' rule misses USPS.COM CLICKNSHIP
+DisneyPLUS	Entertainment	1	rule	existing 'Disney Plus' rule misses DisneyPLUS
+MURPHY EXPRESS	Vehicle Expense	2	model	
+Cold Stone	Groceries & Dining	1	model	
+FAZOLIS	Groceries & Dining	1	model	
+ASCENCSION MEDICAL	Medical & Vets	2	model	Plaid's spelling, sic
+Texaco	Vehicle Expense	1	model	
+GIFTS INC	Gifts	1	model	
+DCMC	Groceries & Dining	1	model	
+Experian	Miscellaneous	1	misc	
+HAO HAO	Miscellaneous	1	misc	
+SHEILA BIRD	Miscellaneous	1	human	
+BRAATZBOOKS	Miscellaneous	1	misc	
+UPS	Supplies	1	rule	3-char substring; jasonwalk's rule is word-bounded. Matched exactly 1 row in all history on 2026-12-05; watch for over-match

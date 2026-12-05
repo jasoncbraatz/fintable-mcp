@@ -1,0 +1,95 @@
+# Fintable mirror handbook (jasonwalk -> Fintable rules)
+
+UPDATED 2026-12-05 by architect-fintableSync-01. Supersedes the pasted preamble of Sep 2026.
+
+## What this is for
+BraatzBooks tenant `jasonwalk` is the SSOT for Jason's books. Fintable (same Plaid feeds) is kept as an
+OUTSIDE MIRROR: it proves the Plaid transactions arrive and that categories agree. The job: every
+transaction Fintable shows as Uncategorized gets a Fintable rule that gives it the category jasonwalk
+already gave it. No approval round-trip is needed (Jason 2026-12-05); jasonwalk decides, Fintable follows.
+
+## The loop
+1. Fintable: list Uncategorized for a 12-month window:
+   `https://fintable.io/dash/v2/transactions?cid=uncategorized&from=YYYY-MM-DD&to=YYYY-MM-DD`
+   (redirects to `/w/ws_<workspace>/transactions?...`; 20 per page, button wire:click `nextPage('page')`).
+   "Filtered total" + "N transactions" is the receipt. Zero = done.
+2. jasonwalk: read the category for those rows. READ-ONLY, on feynman through darlish:
+   `cd ~/repos/braatzio-plan && v3/vault/remote-psql.sh -d "dbname=vault_jasonwalk options='-c coax.tenant=jasonwalk -c default_transaction_read_only=on'" -X -A -c "<sql>"`
+   Table `ledger.c_ledger`: `posted_on, amount_cents, description` (CLEANED name, e.g. "Murphy USA"),
+   `provider_description` (the RAW Plaid text Fintable shows, e.g. "MURPHY EXPRESS 8614"), `category`,
+   `category_engine` (rule|model|human|misc), `in_books`. Match Fintable rows on
+   `provider_description ~* '<text>'`, or on `(posted_on, amount_cents)` when the text differs.
+   Never write to the vault from this job. Never a bare REFRESH. Rulings go through `v4/tools/apply-ruling.py`.
+3. Fintable: one Description rule per merchant (shortest stable distinctive substring of the RAW text),
+   category = jasonwalk's. Preview, check the count, save.
+4. Re-list Uncategorized. Append what was added to `docs/receipts/fintable-rules-added-YYYYMMDD.tsv`.
+
+## How Fintable matching works (unchanged, still true)
+- Case-insensitive substring of the description. No ML. Punctuation and spacing count:
+  'Disney Plus' misses `DisneyPLUS`; 'AT&T' misses `ATT*BILL PAYMENT`; 'USPS PO' misses `USPS.COM CLICKNSHIP`.
+- Strip dates, POS prefixes (TST*, RF *, DD *), store numbers (#657, 8614, - 5170), state codes, apostrophes.
+- Rules run top to bottom, LAST match wins; a short substring added later overrides earlier rules.
+- Avoid substrings under ~5 chars unless the preview count proves them (`DCMC` fine; `UPS` saved 2026-12-05
+  with 1 match in all history, but it would also catch UPSTART / GROUPS / CUPS: re-check it if a diff appears).
+- Preview counts ALL matching history (categorized rows too) and shows only the first 10.
+- Saving applies to all matching history and the future; manual category choices are kept.
+- Rules are read-only once made. To change one: delete and recreate (delete does not un-categorize).
+- $0.00 Authorization rows and refunds match the same substring; harmless.
+- Shopify Balance may show doubled rows; Ally and the card feeds are 1:1.
+
+## UI (verified 2026-12-05, built-in browser pane, viewport 800x453)
+- Rules: `https://fintable.io/dash/v2/categorizer?tab=rules` -> `/w/ws_<workspace>/categorizer?tab=rules`.
+- "New rule" -> modal "New rule" with "Description" preselected -> "Continue" -> "Description contains"
+  textbox + "Categorize as" dropdown -> "Preview matches" -> "Review matches / Matched N transaction(s)"
+  -> "Save and apply rule". New rules land at the END of the list (so they win).
+- Livewire components: `livepage-rules`, `modal-rule` (fields text, cid, ruleType, step), `modal-run-rule`.
+- GOTCHA: `[role=option]` exists TWICE per category (the page's "All categories" filter has a hidden twin).
+  Click only the visible one (`e.offsetParent`), and require exactly one.
+- GOTCHA: type the substring with real keystrokes (computer.type). form_input skips validation.
+- GOTCHA: with the pane hidden, in-page timers are throttled: an async JS helper that awaits setTimeout
+  blew the 50 s tool deadline. Do the waits with the browser tool's own `wait`, keep JS calls synchronous.
+- GOTCHA: a batch of ~45 actions is the ceiling (about 3 rules); longer batches get cut mid-rule.
+- GOTCHA: make JS helpers THROW on a bad state so the batch stops; a helper that only returns "ABORTED"
+  lets the following blind clicks and keystrokes land on the page.
+- Coordinates at 800x453: textbox (400,197), dropdown (400,268). Re-screenshot if the pane is resized.
+- Don't read the whole rules page as text; pull lines containing ` » ` instead.
+- "Apply all" and "Re-Sync" sit next to "New rule": never click them.
+
+## Helpers (paste once per page load)
+```js
+window.__btn=(re)=>{const b=[...document.querySelectorAll('button')].filter(e=>re.test(e.innerText.trim())&&e.offsetParent);if(!b.length)return 'NOBTN';b[b.length-1].click();return 'clicked'};
+window.__opt=(name)=>{const o=[...document.querySelectorAll('[role=option]')].filter(e=>e.innerText.trim()===name&&e.offsetParent);if(o.length!==1)return 'OPTS:'+o.length;o[0].scrollIntoView({block:'center'});o[0].click();return 'clicked'};
+window.__modal=()=>{let b=[...document.querySelectorAll('button')].find(e=>/Save and apply rule/.test(e.innerText)&&e.offsetParent);if(!b)return 'NO SAVE BTN';let n=b;while(n&&!/Review matches/.test(n.innerText))n=n.parentElement;return n?n.innerText.replace(/\n+/g,' ; ').slice(0,1500):'NOMODAL'};
+// guarded versions throw; __save(n) saves only when "Matched n transaction" is on screen
+const die=m=>{window.__abort=m;throw new Error(m)};
+window.__b=(re)=>{if(window.__abort)throw new Error('ABORTED');if(__btn(re)==='NOBTN')die('NOBTN '+re);return 'ok'};
+window.__o=(n)=>{if(window.__abort)throw new Error('ABORTED');const r=__opt(n);if(r!=='clicked')die('OPT '+n+' '+r);return 'ok'};
+window.__save=(n)=>{if(window.__abort)throw new Error('ABORTED');const t=__modal();const m=t.match(/» (.+?) ; Matched (\d+) transaction/);if(!m||+m[2]!==n)die('MISMATCH want '+n+' :: '+t);__btn(/^Save and apply rule$/);return 'SAVED '+t.split(' ; ')[2]+' = '+m[2]};
+```
+Per rule: `__b(/^New rule$/)` wait 2 -> `__b(/^Continue$/)` wait 2 -> click textbox -> type -> click dropdown
+wait 2 -> `__o('<Category>')` wait 1 -> `__b(/^Preview matches$/)` wait 3 -> `__save(<expected N>)` wait 4.
+Expected N = how many Uncategorized rows carry that merchant. A mismatch stops the batch: read it.
+
+## Categories (Fintable, 2026-12-05) and where they differ from jasonwalk
+- COGS: COGS
+- Expense: Assistant Expense, Business Debt Payback, Business Utilities, Delivery Service Expense,
+  Designer Expense, Driver Expense, HR Expense, Marketing, Rents, SaaS, Supplies, Tax, License & Fees
+- Income: Income, Interest Income, Misc Income, Outside Owner Income
+- Owners Draw: Anie, Auto Insurance, Computing, Crafts, Credit Card Payments, Dance Class Expense,
+  Entertainment, Gifts, Groceries & Dining, Health Insurance, Home Maintenance, Insurance, Medical & Vets,
+  Mortgage, Property Taxes, Savings, Utilities, Vehicle Expense, Home Improvement, Miscellaneous
+- Transfer: Transfer Bucket
+- DIFFERENCE: `Miscellaneous` sits under Owners Draw in Fintable but under header `expense` in jasonwalk
+  (migration 079_autocode_misc). Category names agree; only the group differs. Jason's call.
+- If jasonwalk uses a category Fintable lacks: Categories tab -> "New category" -> Name -> Group (pick the
+  EXISTING group from the autocomplete) -> "Create category".
+
+## Doors into Fintable
+- Built-in browser session (what 2026-12-05 used). Cookie sessions have expired within weeks before.
+- Official MCP server: `https://fintable.io/mcp` (per fintable.io/ai: 25 read-only tools, 23 that make
+  changes incl. categorizing and managing rules). Not wired to this estate as of 2026-12-05.
+- `jasoncbraatz/fintable-mcp` (this repo): Livewire writer with post-verify, needs FINTABLE_COOKIES.
+
+## State on 2026-12-05
+302 rules (298 simple + 4 advanced). Uncategorized over 2025-12-05..2026-12-05: 0.
+jasonwalk had 0 uncategorized of 5,515 in-books rows in the same window.
