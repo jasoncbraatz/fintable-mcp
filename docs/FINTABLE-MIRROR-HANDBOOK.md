@@ -99,13 +99,18 @@ Expected N = how many Uncategorized rows carry that merchant. A mismatch stops t
   - Write: `create_rule {type:"simple", text:"<substring, 3-128 chars>", category_id:"<id>"}`. UNLIKE the UI's
     save, this queues a FULL ordered all-rules pass plus destination exports (poll `get_categorizer_status`
     until `settled`). Full passes are routine (version 731 on 2026-12-05), but compare coverage before/after.
-    NOT YET EXERCISED as of 2026-12-05: the first run that needs a rule is the test; report what happened.
+    EXERCISED 2026-12-05 13:20Z with a canary rule (`ZZ-KEEPER-CANARY-7f3a9c41e2b85d06` -> Miscellaneous,
+    id a3637c57-e025-403b-8611-19e357aca54a, priority 304; matches nothing, leave it): pass 732 settled in
+    under a minute, coverage identical, and `list_transactions {order:"updated", updated_since:...}` showed
+    ZERO transactions touched. A full pass over the current rulebook is a no-op on settled history.
+    The Airtable destination export was queued by it (still pending a minute later).
   - Never call: `delete_*`, `bulk_categorize` with dry_run=false, `get_integrations` (it is not read-only),
     `feedback`, `start_sync`, workspace/invitation tools, `update_account`.
-- Built-in browser session (what the 20 rules of 2026-12-05 used): the fallback. Cookie sessions expire.
+- Built-in browser session (what the 20 rules of 2026-12-05 used): RETIRED as a door for the keeper
+  (Jason 2026-12-05: a backup that can expire is not a backup). The UI notes above are history.
 - `jasoncbraatz/fintable-mcp` (this repo): Livewire writer with post-verify, needs FINTABLE_COOKIES.
 
 ## State on 2026-12-05
-302 rules (298 simple + 4 advanced). Uncategorized over 2025-12-05..2026-12-05: 0.
+303 rules (299 simple incl. the canary + 4 advanced). Uncategorized over 2025-12-05..2026-12-05: 0.
 jasonwalk had 0 uncategorized of 5,515 in-books rows in the same window.
 Fintable via MCP: 10,043 transactions, 10,043 categorized, 14 manual overrides.
