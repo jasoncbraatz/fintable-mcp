@@ -85,11 +85,27 @@ Expected N = how many Uncategorized rows carry that merchant. A mismatch stops t
   EXISTING group from the autocomplete) -> "Create category".
 
 ## Doors into Fintable
-- Built-in browser session (what 2026-12-05 used). Cookie sessions have expired within weeks before.
-- Official MCP server: `https://fintable.io/mcp` (per fintable.io/ai: 25 read-only tools, 23 that make
-  changes incl. categorizing and managing rules). Not wired to this estate as of 2026-12-05.
+- **Official MCP connector `Fintable` (https://fintable.io/mcp), connected on feynman's account 2026-12-05. USE THIS FIRST.**
+  Tools are `mcp__Fintable__*`. Default workspace = "jason c braatz's Primary Workspace"
+  (`ws_01KZRRNGPJM1YWS7621Z869E46`); a second one, "Stephanie Braatz", exists: never touch it from this job.
+  Measured 2026-12-05 (reads only):
+  - Uncategorized: `list_transactions {category_ids:["uncategorized"], date_from:"YYYY-MM-DD", limit:500}`.
+    Rows carry `id`, `date`, `amount`, `description` (the raw text rules match), `merchant`, `category`,
+    `category_manual_override`.
+  - Preview a substring: `list_transactions {q:"<substring>"}` and count the rows (q also searches `merchant`,
+    so read the descriptions). This replaces the UI's "Preview matches".
+  - `get_categorizer_status {include:"coverage"}` -> total / categorized / uncategorized / manual_override.
+  - Category ids: `list_categories` (e.g. Supplies = `supplies_m2XD9FYZKp`).
+  - Write: `create_rule {type:"simple", text:"<substring, 3-128 chars>", category_id:"<id>"}`. UNLIKE the UI's
+    save, this queues a FULL ordered all-rules pass plus destination exports (poll `get_categorizer_status`
+    until `settled`). Full passes are routine (version 731 on 2026-12-05), but compare coverage before/after.
+    NOT YET EXERCISED as of 2026-12-05: the first run that needs a rule is the test; report what happened.
+  - Never call: `delete_*`, `bulk_categorize` with dry_run=false, `get_integrations` (it is not read-only),
+    `feedback`, `start_sync`, workspace/invitation tools, `update_account`.
+- Built-in browser session (what the 20 rules of 2026-12-05 used): the fallback. Cookie sessions expire.
 - `jasoncbraatz/fintable-mcp` (this repo): Livewire writer with post-verify, needs FINTABLE_COOKIES.
 
 ## State on 2026-12-05
 302 rules (298 simple + 4 advanced). Uncategorized over 2025-12-05..2026-12-05: 0.
 jasonwalk had 0 uncategorized of 5,515 in-books rows in the same window.
+Fintable via MCP: 10,043 transactions, 10,043 categorized, 14 manual overrides.
