@@ -24,6 +24,24 @@ already gave it. No approval round-trip is needed (Jason 2026-12-05); jasonwalk 
    category = jasonwalk's. Preview, check the count, save.
 4. Re-list Uncategorized. Append what was added to `docs/receipts/fintable-rules-added-YYYYMMDD.tsv`.
 
+## When jasonwalk has no category: the question goes to Jason (Wizard-of-Oz, Jason 2026-12-09T14:35Z)
+A Fintable row whose jasonwalk line has no category is a borderline question. Jason is the human seat for every
+tenant during Wizard-of-Oz mode. The keeper asks him, and only through this door:
+1. Page ONLY a row the classifier TRIED AND ABSTAINED on: the jasonwalk line is in books, `category` is empty, and
+   `ledger.autocode_decisions` holds an ABSTAIN for its a_id (rules lens and/or the L7 model). A row nobody tried yet
+   (no decision row) waits for the next sync; it is not a question yet. Never guess a category and never write one.
+2. Page through `~/Scripts/pager.py send --class hand` (key `fintable-keeper:<a_id>`, `--source scheduledClaude:fintable-mirror-keeper`,
+   the four permit questions filled), so it lands in HANDS WAITING FOR JASON. One page per row, no bundles of rows.
+3. Plain words to the human seat: payee, date, amount, and THE CLASSIFIER'S LEAN (its guesses and the reason it gave
+   in `autocode_decisions`), e.g. "SNAP FINANCE, Dec 8, -$111.54: the classifier leaned Credit Card Payments
+   (like Sezzle and Prosper) but was not sure. What is it?" Write categories as supercategory:category
+   (`Owners Draw:Credit Card Payments`). No internal names, no lens numbers, no relay through anyone else.
+4. HIS REPLY IS THE ANSWER: it is applied on jasonwalk through `v4/tools/apply-ruling.py` (dry run, then `--commit`;
+   the batch id is the undo), then the Fintable rule follows from jasonwalk as in the loop above. Close the page
+   with `pager.py close <n> --verdict fixed`.
+The product's own ask-the-owner machine (text-owner / text-reply) is kept, asleep behind the mode; this door does
+not replace it.
+
 ## How Fintable matching works (unchanged, still true)
 - Case-insensitive substring of the description. No ML. Punctuation and spacing count:
   'Disney Plus' misses `DisneyPLUS`; 'AT&T' misses `ATT*BILL PAYMENT`; 'USPS PO' misses `USPS.COM CLICKNSHIP`.
