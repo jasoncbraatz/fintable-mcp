@@ -35,7 +35,7 @@ tenant during Wizard-of-Oz mode. The keeper asks him, and only through this door
 3. Plain words to the human seat: payee, date, amount, and THE CLASSIFIER'S LEAN (its guesses and the reason it gave
    in `autocode_decisions`), e.g. "SNAP FINANCE, Dec 8, -$111.54: the classifier leaned Credit Card Payments
    (like Sezzle and Prosper) but was not sure. What is it?" Write categories as supercategory:category
-   (`Owners Draw:Credit Card Payments`). No internal names, no lens numbers, no relay through anyone else.
+   (`Owners Draw:Credit Card Payments`); say "supercategory", never "class". No internal names, no lens numbers, no relay through anyone else.
 4. HIS REPLY IS THE ANSWER: it is applied on jasonwalk through `v4/tools/apply-ruling.py` (dry run, then `--commit`;
    the batch id is the undo), then the Fintable rule follows from jasonwalk as in the loop above. Close the page
    with `pager.py close <n> --verdict fixed`.
