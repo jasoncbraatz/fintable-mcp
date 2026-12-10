@@ -1,0 +1,4 @@
+pattern	category	preview_matched	jasonwalk_engine	note
+IMAGINE VISA	Credit Card Payments	1	model	rule id a36d6a7c-ebcb-497a-b286-ce5482d2b6dc (priority 306); covered 1 uncategorized row 2026-12-09 -175.00 (IMAGINE VISA PMT ePay 261208); pass 754->757, coverage 10178 total unchanged, uncategorized 3->0, manual_override 14 unchanged
+ASPIRE MC	Credit Card Payments	1	model	rule id a36d6a7d-7feb-4602-8eee-f144348d4876 (priority 307); covered 1 uncategorized row 2026-12-09 -175.00 (ASPIRE MC PMT ePay 261208); pass 754->757, coverage 10178 total unchanged, uncategorized 3->0, manual_override 14 unchanged
+SNAP FINANCE	Credit Card Payments	1	human	rule id a36d6a7e-203a-4588-b594-6aab5ab10069 (priority 308); covered 1 uncategorized row 2026-12-08 -111.54 (SNAP FINANCE PAYMENT 261208), jasonwalk category set by Jason ruling; pass 754->757, coverage 10178 total unchanged, uncategorized 3->0, manual_override 14 unchanged
